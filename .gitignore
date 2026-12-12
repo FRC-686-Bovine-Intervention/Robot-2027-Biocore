@@ -185,3 +185,10 @@ compile_commands.json
 
 # Eclipse generated file for annotation processors
 .factorypath
+
+
+!assets/PhotonVision/*.zip
+/**/BuildConstants.java
+logs/**/*.wpilog
+simgui-ds.json
+!**/.gitkeep
