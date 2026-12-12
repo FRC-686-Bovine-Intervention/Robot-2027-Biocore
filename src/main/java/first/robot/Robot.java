@@ -11,11 +11,11 @@ import org.wpilib.framework.OpModeRobot;
 
 @Logged
 public class Robot extends OpModeRobot {
-  public Robot() {}
+	public Robot() {}
 
-  @Override
-  public void robotPeriodic() {
-    Scheduler.getDefault().run();
-    Epilogue.update(this);
-  }
+	@Override
+	public void robotPeriodic() {
+		Scheduler.getDefault().run();
+		Epilogue.update(this);
+	}
 }
