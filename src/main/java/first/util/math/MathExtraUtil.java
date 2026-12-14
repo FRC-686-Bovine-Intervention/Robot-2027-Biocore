@@ -14,6 +14,14 @@ public class MathExtraUtil {
 		return value >= min && value <= max;
 	}
 
+	public static double roughDeadband(double val, double deadband) {
+		if (val < deadband) {
+			return 0.0;
+		} else {
+			return val;
+		}
+	}
+
 	public static double dotProduct(double[] a, double[] b) {
 		double output = 0;
 		for (int i = 0; i < a.length; i++) {
