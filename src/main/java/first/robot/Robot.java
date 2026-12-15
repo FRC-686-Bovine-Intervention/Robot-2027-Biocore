@@ -12,6 +12,9 @@ import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command3.Scheduler;
 
+import first.robot.dashboard.Environment;
+import first.robot.dashboard.Perspective;
+
 public class Robot extends LoggedRobot {
 	public Robot() {
 		System.out.println("[Init Robot] Recording AdvantageKit Metadata");
@@ -60,6 +63,8 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void robotPeriodic() {
+		Environment.chooser.periodic();
+		Perspective.chooser.periodic();
 		Scheduler.getDefault().run();
 	}
 }
