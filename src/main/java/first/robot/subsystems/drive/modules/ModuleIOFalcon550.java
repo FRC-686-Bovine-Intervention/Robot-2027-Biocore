@@ -1,0 +1,222 @@
+package first.robot.subsystems.drive.modules;
+
+import static org.wpilib.units.Units.Milliseconds;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Seconds;
+
+import java.util.Optional;
+
+import org.wpilib.math.util.Units;
+
+import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.configs.Slot0Configs;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.CoastOut;
+import com.ctre.phoenix6.controls.NeutralOut;
+import com.ctre.phoenix6.controls.StaticBrake;
+import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VoltageOut;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.revrobotics.AbsoluteEncoder;
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
+import com.revrobotics.spark.ClosedLoopSlot;
+import com.revrobotics.spark.FeedbackSensor;
+import com.revrobotics.spark.SparkClosedLoopController;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
+import com.revrobotics.spark.SparkLowLevel.MotorType;
+import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+import com.revrobotics.spark.config.SparkMaxConfig;
+
+import first.robot.constants.RobotConstants;
+import first.robot.subsystems.drive.DriveConstants;
+import first.robot.subsystems.drive.DriveConstants.ModuleConfig;
+import first.robot.subsystems.drive.odometry.OdometryThread;
+import first.robot.subsystems.drive.odometry.OdometryThread.DoubleBuffer;
+import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorStatusSignalCache;
+import first.util.mechanismUtil.NeutralMode;
+import first.util.mechanismUtil.PIDGains;
+
+public class ModuleIOFalcon550 implements ModuleIO {
+	protected final TalonFX driveMotor;
+	protected final SparkMax azimuthMotor;
+	protected final AbsoluteEncoder azimuthAbsoluteEncoder;
+	protected final SparkClosedLoopController azimuthClosedLoopController;
+
+	private final TalonFXConfiguration driveConfig = new TalonFXConfiguration();
+	private final SparkMaxConfig azimuthConfig = new SparkMaxConfig();
+
+	private final BaseStatusSignal[] refreshSignals;
+	private final BaseStatusSignal[] driveMotorConnectedSignals;
+	private final EncodedMotorStatusSignalCache driveMotorStatusSignalCache;
+
+	private final DoubleBuffer drivePositionBuffer;
+	private final DoubleBuffer azimuthPositionBuffer;
+
+	private final VoltageOut driveVolts = new VoltageOut(0);
+	private final VelocityVoltage driveVelocity = new VelocityVoltage(0);
+	private final NeutralOut neutralOutRequest = new NeutralOut();
+	private final CoastOut coastOutRequest = new CoastOut();
+	private final StaticBrake staticBrakeRequest = new StaticBrake();
+
+	public ModuleIOFalcon550(ModuleConfig config) {
+		this.driveMotor = config.driveMotorID.talonFX();
+		this.azimuthMotor = config.azimuthMotorID.sparkMax(MotorType.kBrushless);
+		this.azimuthAbsoluteEncoder = this.azimuthMotor.getAbsoluteEncoder();
+		this.azimuthClosedLoopController = this.azimuthMotor.getClosedLoopController();
+
+		this.driveConfig.MotorOutput
+			.withInverted(InvertedValue.CounterClockwise_Positive)
+			.withNeutralMode(NeutralModeValue.Brake)
+		;
+		this.driveConfig.ClosedLoopRamps
+			.withVoltageClosedLoopRampPeriod(Seconds.of(0.075))
+		;
+		// this.driveConfig.OpenLoopRamps
+		//     .withVoltageOpenLoopRampPeriod(Seconds.of(0.1875))
+		// ;
+		this.driveConfig.CurrentLimits
+			// .withSupplyCurrentLimit(Amps.of(70))
+			// .withSupplyCurrentLowerLimit(Amps.of(70))
+			// .withSupplyCurrentLowerTime(Seconds.of(0))
+			.withSupplyCurrentLimitEnable(true)
+			// .withStatorCurrentLimit(Amps.of(80))
+			// .withStatorCurrentLimitEnable(true)
+		;
+
+		this.azimuthConfig
+			.idleMode(IdleMode.kCoast)
+			.inverted(false)
+			.smartCurrentLimit(40)
+		;
+		this.azimuthConfig.absoluteEncoder
+			.zeroOffset(config.encoderZeroOffset.in(Rotations))
+			.inverted(true)
+		;
+		this.azimuthConfig.signals
+			.absoluteEncoderPositionPeriodMs((int) DriveConstants.odometryLoopFrequency.asPeriod().in(Milliseconds))
+		;
+		this.azimuthConfig.closedLoop
+			.positionWrappingEnabled(true)
+			.positionWrappingMinInput(0.0)
+			.positionWrappingMaxInput(1.0)
+			.feedbackSensor(FeedbackSensor.kAbsoluteEncoder)
+			.allowedClosedLoopError(Units.degreesToRotations(1.0), ClosedLoopSlot.kSlot0)
+		;
+
+		this.driveMotorStatusSignalCache = EncodedMotorStatusSignalCache.from(this.driveMotor);
+		this.refreshSignals = new BaseStatusSignal[] {
+			this.driveMotorStatusSignalCache.encoder().position(),
+			this.driveMotorStatusSignalCache.encoder().velocity(),
+			this.driveMotorStatusSignalCache.motor().appliedVoltage(),
+			this.driveMotorStatusSignalCache.motor().statorCurrent(),
+			this.driveMotorStatusSignalCache.motor().supplyCurrent(),
+			this.driveMotorStatusSignalCache.motor().torqueCurrent(),
+			this.driveMotorStatusSignalCache.motor().deviceTemperature(),
+		};
+		this.driveMotorConnectedSignals = new BaseStatusSignal[] {
+			this.driveMotorStatusSignalCache.encoder().position(),
+			this.driveMotorStatusSignalCache.encoder().velocity(),
+			this.driveMotorStatusSignalCache.motor().appliedVoltage(),
+			this.driveMotorStatusSignalCache.motor().statorCurrent(),
+			this.driveMotorStatusSignalCache.motor().supplyCurrent(),
+			this.driveMotorStatusSignalCache.motor().torqueCurrent(),
+			this.driveMotorStatusSignalCache.motor().deviceTemperature(),
+		};
+
+		BaseStatusSignal.setUpdateFrequencyForAll(RobotConstants.rioUpdateFrequency, this.driveMotorStatusSignalCache.encoder().getStatusSignals());
+		BaseStatusSignal.setUpdateFrequencyForAll(RobotConstants.rioUpdateFrequency.div(2), this.driveMotorStatusSignalCache.motor().getStatusSignals());
+		BaseStatusSignal.setUpdateFrequencyForAll(DriveConstants.odometryLoopFrequency, this.driveMotorStatusSignalCache.encoder().position());
+		this.driveMotor.optimizeBusUtilization();
+
+		this.drivePositionBuffer = OdometryThread.getInstance().registerPhoenixDoubleSignal(this.driveMotorStatusSignalCache.encoder().position(), Units::rotationsToRadians);
+		this.azimuthPositionBuffer = OdometryThread.getInstance().registerGenericDoubleSignal(this.azimuthAbsoluteEncoder::getPosition, Units::rotationsToRadians);
+	}
+
+	@Override
+	public void updateInputs(ModuleIOInputs inputs) {
+		BaseStatusSignal.refreshAll(this.refreshSignals);
+		inputs.driveMotorConnected = BaseStatusSignal.isAllGood(this.driveMotorConnectedSignals);
+		inputs.azimuthMotorConnected = true;
+		inputs.azimuthEncoderConnected = true;
+		inputs.driveMotor.updateFrom(this.driveMotorStatusSignalCache);
+		inputs.azimuthMotor.updateFrom(this.azimuthMotor);
+		inputs.azimuthEncoder.updateFrom(this.azimuthAbsoluteEncoder);
+
+		inputs.odometrySampleCount = this.drivePositionBuffer.getSize();
+		System.arraycopy(this.drivePositionBuffer.getInternalBuffer(), 0, inputs.odometryDriveRads, 0, inputs.odometrySampleCount);
+		System.arraycopy(this.azimuthPositionBuffer.getInternalBuffer(), 0, inputs.odometryAzimuthRads, 0, inputs.odometrySampleCount);
+		this.drivePositionBuffer.clear();
+		this.azimuthPositionBuffer.clear();
+	}
+
+	@Override
+	public void setDriveVolts(double volts) {
+		this.driveMotor.setControl(this.driveVolts.withOutput(volts));
+	}
+
+	@Override
+	public void setDriveVelocityRadPerSec(double velocityRadPerSec, double accelerationRadPerSecSqr, double feedforwardVolts, boolean overrideWithBrakeMode) {
+		this.driveMotor.setControl(this.driveVelocity
+			.withVelocity(Units.radiansToRotations(velocityRadPerSec))
+			.withAcceleration(Units.radiansToRotations(accelerationRadPerSecSqr))
+			.withFeedForward(feedforwardVolts)
+			.withOverrideBrakeDurNeutral(overrideWithBrakeMode)
+		);
+	}
+
+	@Override
+	public void setAzimuthVolts(double volts) {
+		this.azimuthMotor.setVoltage(volts);
+	}
+
+	@Override
+	public void setAzimuthAngleRads(double angleRads, double feedforwardVolts) {
+		this.azimuthClosedLoopController.setSetpoint(
+			Units.radiansToRotations(angleRads),
+			ControlType.kPosition,
+			ClosedLoopSlot.kSlot0,
+			feedforwardVolts
+		);
+	}
+
+	@Override
+	public void stopDrive(Optional<NeutralMode> neutralMode) {
+		var controlRequest = NeutralMode.selectControlRequest(neutralMode, this.neutralOutRequest, this.coastOutRequest, this.staticBrakeRequest);
+		this.driveMotor.setControl(controlRequest);
+	}
+
+	@Override
+	public void stopAzimuth(Optional<NeutralMode> neutralMode) {
+		//TODO Reimplement module turn brake mode
+		// turnMotor.setIdleMode(enable ? IdleMode.kBrake : IdleMode.kCoast);
+		this.azimuthMotor.stopMotor();
+	}
+
+	@Override
+	public void configDrivePID(PIDGains pidGains) {
+		var config = new Slot0Configs();
+		this.driveMotor.getConfigurator().refresh(config);
+		pidGains.update(config);
+		this.driveMotor.getConfigurator().apply(config);
+	}
+
+	@Override
+	public void configAzimuthPID(PIDGains pidGains) {
+		pidGains.update(this.azimuthConfig.closedLoop);
+		this.azimuthMotor.configure(this.azimuthConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+	}
+
+	@Override
+	public void configSendDriveMotor() {
+		this.driveMotor.getConfigurator().apply(this.driveConfig);
+	}
+
+	@Override
+	public void configSendAzimuthMotor() {
+		this.azimuthMotor.configure(this.azimuthConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+	}
+}
