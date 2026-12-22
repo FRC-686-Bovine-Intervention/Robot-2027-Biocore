@@ -140,17 +140,20 @@ public class LoggedMotor implements StructSerializable {
 
 	public void updateFrom(DCMotorSim sim) {
 		this.setAppliedVolts(sim.getInputVoltage());
-		this.setStatorCurrentAmps(sim.getCurrentDraw());
+		this.setStatorCurrentAmps(sim.getMotorCurrent());
+		this.setSupplyCurrentAmps(sim.getSupplyCurrent());
 	}
 
 	public void updateFrom(FlywheelSim sim) {
 		this.setAppliedVolts(sim.getInputVoltage());
-		this.setStatorCurrentAmps(sim.getCurrentDraw());
+		this.setStatorCurrentAmps(sim.getMotorCurrent());
+		this.setSupplyCurrentAmps(sim.getSupplyCurrent());
 	}
 
 	public void updateFrom(SingleJointedArmSim sim) {
 		this.setAppliedVolts(sim.getInput(0));
-		this.setStatorCurrentAmps(sim.getCurrentDraw());
+		this.setStatorCurrentAmps(sim.getMotorCurrent());
+		this.setSupplyCurrentAmps(sim.getSupplyCurrent());
 	}
 
 	public static final LoggedMotorStruct struct = new LoggedMotorStruct();

@@ -6,14 +6,12 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 import org.littletonrobotics.junction.Logger;
-
+import org.wpilib.system.Timer;
 import org.wpilib.units.Measure;
 import org.wpilib.units.Unit;
 import org.wpilib.units.measure.Time;
 
 import first.util.loggerUtil.tunables.LoggedTunable;
-
-import org.wpilib.system.Timer;
 
 public class Cooldown {
 	private final Timer timer = new Timer();

@@ -2,7 +2,7 @@ package first.util.loggerUtil.inputs;
 
 import java.nio.ByteBuffer;
 
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.util.struct.Struct;
@@ -72,8 +72,8 @@ public class LoggedEncoder implements StructSerializable {
 	}
 
 	public void updateFrom(EncoderStatusSignalCache statusSignals) {
-		this.setPositionRads(Units.rotationsToRadians(statusSignals.position().getValueAsDouble()));
-		this.setVelocityRadsPerSec(Units.rotationsToRadians(statusSignals.velocity().getValueAsDouble()));
+		this.setPositionRads(UnitConversions.rotationsToRadians(statusSignals.position().getValueAsDouble()));
+		this.setVelocityRadsPerSec(UnitConversions.rotationsToRadians(statusSignals.velocity().getValueAsDouble()));
 	}
 
 	public static record EncoderRevSignalCache(
@@ -90,8 +90,8 @@ public class LoggedEncoder implements StructSerializable {
 	}
 
 	public void updateFrom(EncoderRevSignalCache revSignals) {
-		this.setPositionRads(Units.rotationsToRadians(revSignals.position().get()));
-		this.setVelocityRadsPerSec(Units.rotationsPerMinuteToRadiansPerSecond(revSignals.velocity().get()));
+		this.setPositionRads(UnitConversions.rotationsToRadians(revSignals.position().get()));
+		this.setVelocityRadsPerSec(UnitConversions.rotationsPerMinuteToRadiansPerSecond(revSignals.velocity().get()));
 	}
 
 	public static final LoggedEncoderStruct struct = new LoggedEncoderStruct();
