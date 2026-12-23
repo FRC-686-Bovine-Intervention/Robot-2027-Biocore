@@ -14,7 +14,7 @@ import org.wpilib.util.Alert;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
+import first.robot.subsystems.drive.DriveConstants.SwerveModuleConfig;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.util.LoggedTracer;
 import first.util.loggerUtil.tunables.LoggedTunable;
@@ -24,7 +24,7 @@ import first.util.mechanismUtil.PIDGains;
 public class SwerveModule {
 	private final SwerveModuleIO io;
 	private final SwerveModuleIOInputsAutoLogged inputs = new SwerveModuleIOInputsAutoLogged();
-	public final SwerveModuleConstants config;
+	public final SwerveModuleConfig config;
 
 	private double wheelAngularPositionRads = 0.0;
 	private double wheelAngularVelocityRadsPerSec = 0.0;
@@ -67,7 +67,7 @@ public class SwerveModule {
 	private final Alert azimuthMotorDisconnectedGlobalAlert;
 	private final Alert azimuthEncoderDisconnectedGlobalAlert;
 
-	public SwerveModule(SwerveModuleIO io, SwerveModuleConstants config) {
+	public SwerveModule(SwerveModuleIO io, SwerveModuleConfig config) {
 		this.io = io;
 		this.config = config;
 
@@ -78,7 +78,7 @@ public class SwerveModule {
 			this.modulePositionSampleBuffer[i] = new SwerveModulePosition();
 		}
 
-		final var alertGroup = "Subsystems/Drive/Modules/" + this.config.name + "/Alerts";
+		final var alertGroup = "Subsystems/Drive/Modules/" + this.config.name() + "/Alerts";
 
 		// this.driveMotorActiveFaultsAlert = new DeviceFaultAlerts(new Alert(alertGroup, "Drive Motor has active faults: ", AlertType.kError));
 		// this.driveMotorStickyFaultsAlert = new DeviceFaultAlerts(new Alert(alertGroup, "Drive Motor has sticky faults: ", AlertType.kWarning), FaultType.StatorCurrentLimit, FaultType.SupplyCurrentLimit);
@@ -90,9 +90,9 @@ public class SwerveModule {
 		this.driveMotorDisconnectedAlert = new Alert(alertGroup, "Drive Motor Disconnected", Alert.Level.HIGH);
 		this.azimuthMotorDisconnectedAlert = new Alert(alertGroup, "Azimuth Motor Disconnected", Alert.Level.HIGH);
 		this.azimuthEncoderDisconnectedAlert = new Alert(alertGroup, "Azimuth Encoder Disconnected", Alert.Level.HIGH);
-		this.driveMotorDisconnectedGlobalAlert = new Alert("Module " + this.config.name + " Drive Motor Disconnected!", Alert.Level.HIGH);
-		this.azimuthMotorDisconnectedGlobalAlert = new Alert("Module " + this.config.name + " Azimuth Motor Disconnected!", Alert.Level.HIGH);
-		this.azimuthEncoderDisconnectedGlobalAlert = new Alert("Module " + this.config.name + " Azimuth Encoder Disconnected!", Alert.Level.HIGH);
+		this.driveMotorDisconnectedGlobalAlert = new Alert("Module " + this.config.name() + " Drive Motor Disconnected!", Alert.Level.HIGH);
+		this.azimuthMotorDisconnectedGlobalAlert = new Alert("Module " + this.config.name() + " Azimuth Motor Disconnected!", Alert.Level.HIGH);
+		this.azimuthEncoderDisconnectedGlobalAlert = new Alert("Module " + this.config.name() + " Azimuth Encoder Disconnected!", Alert.Level.HIGH);
 
 		if (!RobotConstants.tuningMode) {
 			this.io.configDrivePID(drivePIDGains.get());
@@ -105,15 +105,15 @@ public class SwerveModule {
 	}
 
 	public void periodic() {
-		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name + "/Before");
+		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name() + "/Before");
 		this.io.updateInputs(this.inputs);
-		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name + "/Update Inputs");
-		Logger.processInputs("Inputs/Drive/Modules/" + this.config.name, this.inputs);
-		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name + "/Process Inputs");
+		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name() + "/Update Inputs");
+		Logger.processInputs("Inputs/Drive/Modules/" + this.config.name(), this.inputs);
+		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name() + "/Process Inputs");
 
 		this.modulePositionSamples = new SwerveModulePosition[this.inputs.odometrySampleCount];
 		for (int i = 0; i < this.modulePositionSamples.length; i++) {
-			final var angle = this.config.moduleTransform.getRotation().plus(
+			final var angle = this.config.moduleTransform().getRotation().plus(
 				Rotation2d.fromRadians(
 					DriveConstants.azimuthEncoderToTurretRatio.applyUnsigned(this.inputs.odometryAzimuthRads[i])
 				)
@@ -124,7 +124,7 @@ public class SwerveModule {
 		}
 		System.arraycopy(this.modulePositionSampleBuffer, 0, this.modulePositionSamples, 0, this.modulePositionSamples.length);
 
-		final var angle = this.config.moduleTransform.getRotation().plus(
+		final var angle = this.config.moduleTransform().getRotation().plus(
 			Rotation2d.fromRadians(
 				DriveConstants.azimuthEncoderToTurretRatio.applyUnsigned(this.inputs.azimuthEncoder.getPositionRads())
 			)
@@ -161,8 +161,8 @@ public class SwerveModule {
 		this.azimuthMotorDisconnectedGlobalAlert.set(!this.inputs.azimuthMotorConnected);
 		this.azimuthEncoderDisconnectedGlobalAlert.set(!this.inputs.azimuthEncoderConnected);
 
-		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name + "/Periodic");
-		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name);
+		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name() + "/Periodic");
+		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Module Periodic/" + this.config.name());
 	}
 
 	/**
@@ -173,7 +173,7 @@ public class SwerveModule {
 		final var optimizedSetpoint = setpoint.optimize(this.getAngle());
 
 		final var turnSetpoint = optimizedSetpoint.angle;
-		this.io.setAzimuthAngleRads(turnSetpoint.minus(this.config.moduleTransform.getRotation()).getRadians(), 0.0);
+		this.io.setAzimuthAngleRads(turnSetpoint.minus(this.config.moduleTransform().getRotation()).getRadians(), 0.0);
 
 		optimizedSetpoint.velocity *= turnSetpoint.minus(this.getAngle()).getCos();
 
@@ -272,7 +272,7 @@ public class SwerveModule {
 	 * Must be called periodically.
 	 */
 	public void runVolts(double volts, Rotation2d moduleAngle) {
-		this.io.setAzimuthAngleRads(moduleAngle.minus(this.config.moduleTransform.getRotation()).getRadians(), 0.0);
+		this.io.setAzimuthAngleRads(moduleAngle.minus(this.config.moduleTransform().getRotation()).getRadians(), 0.0);
 		this.io.setDriveVolts(volts);
 	}
 

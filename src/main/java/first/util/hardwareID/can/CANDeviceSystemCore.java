@@ -13,7 +13,7 @@ import com.revrobotics.spark.SparkMax;
 
 import first.util.hardwareID.PnuematicsControl;
 
-public class CANDeviceSystemCore {
+public class CANDeviceSystemCore implements CANDevicePhoenix6Support, CANDeviceRevSupport {
 	public final CANBusSystemCore bus;
 	public final int id;
 
@@ -28,18 +28,23 @@ public class CANDeviceSystemCore {
 
 	// CTRE
 	// | Phoenix 6
+	@Override
 	public TalonFX talonFX() {
 		return new TalonFX(this.id, this.bus.phoenix6CanBus);
 	}
+	@Override
 	public TalonFXS talonFXS() {
 		return new TalonFXS(this.id, this.bus.phoenix6CanBus);
 	}
+	@Override
 	public CANcoder cancoder() {
 		return new CANcoder(this.id, this.bus.phoenix6CanBus);
 	}
+	@Override
 	public Pigeon2 pigeon2() {
 		return new Pigeon2(this.id, this.bus.phoenix6CanBus);
 	}
+	@Override
 	public CANdi candi() {
 		return new CANdi(this.id, this.bus.phoenix6CanBus);
 	}
@@ -47,9 +52,11 @@ public class CANDeviceSystemCore {
 		return pnuematicsControl(PneumaticsModuleType.CTRE_PCM);
 	}
 	// REV
+	@Override
 	public SparkMax sparkMax(MotorType motorType) {
 		return new SparkMax(this.bus.canPort, this.id, motorType);
 	}
+	@Override
 	public SparkFlex sparkFlex(MotorType motorType) {
 		return new SparkFlex(this.bus.canPort, this.id, motorType);
 	}

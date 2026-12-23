@@ -30,7 +30,7 @@ public class WheelRadiusCalibration implements Command {
 	private final Timer totalTimer = new Timer();
 	private final Voltage maxVoltage;
 	private final Velocity<VoltageUnit> voltageRampRate;
-	private final double[] initialPositionRads = new double[DriveConstants.moduleConstants.length];
+	private final double[] initialPositionRads = new double[DriveConstants.swerveModuleConfigs.length];
 
 	private static final VelocityUnit<VoltageUnit> VOLTAGE_RAMP_UNIT = Volts.per(Second);
 	public static final LoggedTunable<Velocity<VoltageUnit>> VOLTAGE_RAMP_RATE = LoggedTunable.from("Drive/Wheel Calibration/Voltage Ramp Rate", VOLTAGE_RAMP_UNIT::of, 2);
@@ -58,7 +58,7 @@ public class WheelRadiusCalibration implements Command {
 		this.totalTimer.restart();
 		var prevYawRads = PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians();
 		var totalYawRads = 0.0;
-		for (int i = 0; i < DriveConstants.moduleConstants.length; i++) {
+		for (int i = 0; i < DriveConstants.swerveModuleConfigs.length; i++) {
 			this.initialPositionRads[i] = this.drive.modules[i].getWheelAngularPositionRads();
 		}
 
@@ -71,11 +71,11 @@ public class WheelRadiusCalibration implements Command {
 			prevYawRads = yawRads;
 
 			var averageWheelTravelRads = 0.0;
-			for (int i = 0; i < DriveConstants.moduleConstants.length; i++) {
+			for (int i = 0; i < DriveConstants.swerveModuleConfigs.length; i++) {
 				averageWheelTravelRads += this.drive.modules[i].getWheelAngularPositionRads() - this.initialPositionRads[i];
 			}
 
-			averageWheelTravelRads /= DriveConstants.moduleConstants.length;
+			averageWheelTravelRads /= DriveConstants.swerveModuleConfigs.length;
 
 			final var expectedWheelTravelMeters = DriveConstants.driveBaseRadius.in(Meters) * totalYawRads;
 
@@ -88,7 +88,7 @@ public class WheelRadiusCalibration implements Command {
 
 			final var volts = Math.min(this.voltageRampRate.in(VOLTAGE_RAMP_UNIT) * this.totalTimer.get(), this.maxVoltage.in(Volts));
 			for (final var module : this.drive.modules) {
-				module.runVolts(volts, module.config.positiveRotVec);
+				module.runVolts(volts, module.config.positiveRotVec());
 			}
 
 			coroutine.yield();

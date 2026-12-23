@@ -85,7 +85,7 @@ public class Drive {
 	private final SimpleMotorFeedforward translationalFF = translationalFFGains.get().update(new SimpleMotorFeedforward(0.0, 0.0, 0.0));
 	private final SimpleMotorFeedforward rotationalFF = rotationalFFGains.get().update(new SimpleMotorFeedforward(0.0, 0.0, 0.0));
 
-	public final SwerveModule[] modules = new SwerveModule[DriveConstants.moduleConstants.length];
+	public final SwerveModule[] modules = new SwerveModule[DriveConstants.swerveModuleConfigs.length];
 
 	private final GyroIO gyroIO;
 	private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
@@ -117,9 +117,9 @@ public class Drive {
 		this.odometryTimestampIO = odometryTimestampIO;
 		this.gyroIO = gyroIO;
 		System.out.println("[Init Drive] Gyro IO: " + this.gyroIO.getClass().getSimpleName());
-		for(int i = 0; i < DriveConstants.moduleConstants.length; i++) {
-			final var config = DriveConstants.moduleConstants[i];
-			System.out.println("[Init Drive] Instantiating Module " + config.name + " with Module IO: " + moduleIOs[i].getClass().getSimpleName());
+		for(int i = 0; i < DriveConstants.swerveModuleConfigs.length; i++) {
+			final var config = DriveConstants.swerveModuleConfigs[i];
+			System.out.println("[Init Drive] Instantiating Module " + config.name() + " with Module IO: " + moduleIOs[i].getClass().getSimpleName());
 			final var module = new SwerveModule(moduleIOs[i], config);
 			module.periodic();
 			this.modules[i] = module;
@@ -584,7 +584,7 @@ public class Drive {
 		this.desiredRobotSpeeds.vy = 0.0;
 		this.desiredRobotSpeeds.omega = 0.0;
 		for (int i = 0; i < this.modules.length; i++) {
-			this.modules[i].runSetpoint(new SwerveModuleVelocity(0.0, this.modules[i].config.moduleTransform.getTranslation().getAngle().orElse(Rotation2d.ZERO)));
+			this.modules[i].runSetpoint(new SwerveModuleVelocity(0.0, this.modules[i].config.moduleTransform().getTranslation().getAngle().orElse(Rotation2d.ZERO)));
 		}
 	}
 

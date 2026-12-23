@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.swerveModules;
+package first.robot.subsystems.drive.swerveModules.maxSwerve;
 
 import static org.wpilib.units.Units.Milliseconds;
 import static org.wpilib.units.Units.Rotations;
@@ -17,6 +17,7 @@ import com.ctre.phoenix6.controls.StaticBrake;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.revrobotics.AbsoluteEncoder;
 import com.revrobotics.PersistMode;
@@ -32,16 +33,17 @@ import com.revrobotics.spark.config.SparkMaxConfig;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.robot.subsystems.drive.odometry.OdometryThread.DoubleBuffer;
+import first.robot.subsystems.drive.swerveModules.SwerveModuleIO;
+import first.robot.subsystems.drive.swerveModules.maxSwerve.MAXSwerveModuleConstants.MAXSwerveModuleConfig;
 import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorRevSignalCache;
 import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorStatusSignalCache;
 import first.util.loggerUtil.inputs.LoggedEncoder.EncoderRevSignalCache;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public class SwerveModuleIOFalcon550 implements SwerveModuleIO {
+public class MAXSwerveModuleIOFalcon550 implements SwerveModuleIO {
 	protected final TalonFX driveMotor;
 	protected final SparkMax azimuthMotor;
 	protected final AbsoluteEncoder azimuthAbsoluteEncoder;
@@ -65,14 +67,14 @@ public class SwerveModuleIOFalcon550 implements SwerveModuleIO {
 	private final CoastOut coastOutRequest = new CoastOut();
 	private final StaticBrake staticBrakeRequest = new StaticBrake();
 
-	public SwerveModuleIOFalcon550(SwerveModuleConstants config) {
-		this.driveMotor = config.driveMotorID.talonFX();
-		this.azimuthMotor = config.azimuthMotorID.sparkMax(MotorType.kBrushless);
+	public MAXSwerveModuleIOFalcon550(MAXSwerveModuleConfig config) {
+		this.driveMotor = config.driveMotorID().talonFX();
+		this.azimuthMotor = config.azimuthMotorID().sparkMax(MotorType.kBrushless);
 		this.azimuthAbsoluteEncoder = this.azimuthMotor.getAbsoluteEncoder();
 		this.azimuthClosedLoopController = this.azimuthMotor.getClosedLoopController();
 
 		this.driveConfig.MotorOutput
-			.withInverted(config.driveInverted)
+			.withInverted(InvertedValue.CounterClockwise_Positive)
 			.withNeutralMode(NeutralModeValue.Brake)
 		;
 		this.driveConfig.ClosedLoopRamps
@@ -96,7 +98,7 @@ public class SwerveModuleIOFalcon550 implements SwerveModuleIO {
 			.smartCurrentLimit(40)
 		;
 		this.azimuthConfig.absoluteEncoder
-			.zeroOffset(config.encoderZeroOffset.in(Rotations))
+			.zeroOffset(config.encoderZeroOffset().in(Rotations))
 			.inverted(true)
 		;
 		this.azimuthConfig.signals

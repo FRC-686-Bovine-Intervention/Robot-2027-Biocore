@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.swerveModules;
+package first.robot.subsystems.drive.swerveModules.sdsMK5N;
 
 import static org.wpilib.units.Units.Radians;
 import static org.wpilib.units.Units.RadiansPerSecond;
@@ -10,9 +10,9 @@ import org.wpilib.units.measure.Angle;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
+import first.robot.subsystems.drive.swerveModules.sdsMK5N.SDSMK5NModuleConstants.SDSMK5NModuleConfig;
 
-public class SwerveModuleIOSim extends SwerveModuleIOKraken {
+public class SDSMK5NModuleIOSim extends SDSMK5NModuleIOKraken {
 	private final DCMotor driveMotorModel = DCMotor.getKrakenX60(1);
 	private final DCMotor azimuthMotorModel = DCMotor.getKrakenX44(1);
 
@@ -27,9 +27,9 @@ public class SwerveModuleIOSim extends SwerveModuleIOKraken {
 
 	private final Angle encoderZeroOffset;
 
-	public SwerveModuleIOSim(SwerveModuleConstants moduleConstants) {
+	public SDSMK5NModuleIOSim(SDSMK5NModuleConfig moduleConstants) {
 		super(moduleConstants);
-		this.encoderZeroOffset = moduleConstants.encoderZeroOffset;
+		this.encoderZeroOffset = moduleConstants.encoderZeroOffset();
 	}
 
 	@Override

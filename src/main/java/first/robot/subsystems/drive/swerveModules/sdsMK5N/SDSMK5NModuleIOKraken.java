@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.swerveModules;
+package first.robot.subsystems.drive.swerveModules.sdsMK5N;
 
 import static org.wpilib.units.Units.Seconds;
 
@@ -23,15 +23,16 @@ import com.ctre.phoenix6.signals.SensorDirectionValue;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.robot.subsystems.drive.odometry.OdometryThread.DoubleBuffer;
+import first.robot.subsystems.drive.swerveModules.SwerveModuleIO;
+import first.robot.subsystems.drive.swerveModules.sdsMK5N.SDSMK5NModuleConstants.SDSMK5NModuleConfig;
 import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorStatusSignalCache;
 import first.util.loggerUtil.inputs.LoggedEncoder.EncoderStatusSignalCache;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public class SwerveModuleIOKraken implements SwerveModuleIO {
+public class SDSMK5NModuleIOKraken implements SwerveModuleIO {
 	// Hardware devices
 	protected final TalonFX driveMotor;
 	protected final TalonFX azimuthMotor;
@@ -71,15 +72,15 @@ public class SwerveModuleIOKraken implements SwerveModuleIO {
 	private final CoastOut azimuthCoastOutRequest = new CoastOut();
 	private final StaticBrake azimuthStaticBrakeRequest = new StaticBrake();
 
-	public SwerveModuleIOKraken(SwerveModuleConstants config) {
+	public SDSMK5NModuleIOKraken(SDSMK5NModuleConfig config) {
 		// Construct hardware devices
-		this.driveMotor = config.driveMotorID.talonFX();
-		this.azimuthMotor = config.azimuthMotorID.talonFX();
-		this.azimuthEncoder = config.azimuthEncoderID.get().cancoder();
+		this.driveMotor = config.driveMotorID().talonFX();
+		this.azimuthMotor = config.azimuthMotorID().talonFX();
+		this.azimuthEncoder = config.azimuthEncoderID().cancoder();
 
 		// Configure drive motor
 		this.driveMotorConfig.MotorOutput
-			.withInverted(config.driveInverted)
+			.withInverted(InvertedValue.CounterClockwise_Positive)
 			.withNeutralMode(NeutralModeValue.Brake)
 		;
 		this.driveMotorConfig.ClosedLoopRamps
@@ -110,7 +111,7 @@ public class SwerveModuleIOKraken implements SwerveModuleIO {
 		// Configure azimuth encoder
 		this.azimuthEncoderConfig.MagnetSensor
 			.withSensorDirection(SensorDirectionValue.CounterClockwise_Positive)
-			.withMagnetOffset(config.encoderZeroOffset)
+			.withMagnetOffset(config.encoderZeroOffset())
 		;
 		this.azimuthEncoder.getConfigurator().apply(this.azimuthEncoderConfig);
 

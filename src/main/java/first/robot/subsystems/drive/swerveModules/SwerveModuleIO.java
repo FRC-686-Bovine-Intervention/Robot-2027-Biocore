@@ -13,16 +13,16 @@ import first.util.mechanismUtil.PIDGains;
 public interface SwerveModuleIO {
 	@AutoLog
 	public static class SwerveModuleIOInputs {
-		boolean driveMotorConnected = false;
-		boolean azimuthMotorConnected = false;
-		boolean azimuthEncoderConnected = false;
-		LoggedEncodedMotor driveMotor = new LoggedEncodedMotor();
-		LoggedEncodedMotor azimuthMotor = new LoggedEncodedMotor();
-		LoggedEncoder azimuthEncoder = new LoggedEncoder();
+		public boolean driveMotorConnected = false;
+		public boolean azimuthMotorConnected = false;
+		public boolean azimuthEncoderConnected = false;
+		public LoggedEncodedMotor driveMotor = new LoggedEncodedMotor();
+		public LoggedEncodedMotor azimuthMotor = new LoggedEncodedMotor();
+		public LoggedEncoder azimuthEncoder = new LoggedEncoder();
 
-		int odometrySampleCount = 0;
-		double[] odometryDriveRads = new double[OdometryThread.MAX_BUFFER_SIZE];
-		double[] odometryAzimuthRads = new double[OdometryThread.MAX_BUFFER_SIZE];
+		public int odometrySampleCount = 0;
+		public double[] odometryDriveRads = new double[OdometryThread.MAX_BUFFER_SIZE];
+		public double[] odometryAzimuthRads = new double[OdometryThread.MAX_BUFFER_SIZE];
 	}
 
 	/** Updates the set of loggable inputs. */
