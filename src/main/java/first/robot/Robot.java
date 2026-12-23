@@ -63,6 +63,7 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void robotPeriodic() {
+		GameTiming.periodic();
 		Environment.chooser.periodic();
 		Perspective.chooser.periodic();
 		Scheduler.getDefault().run();

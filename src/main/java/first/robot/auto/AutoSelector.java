@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.DoubleSupplier;
 
 import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -27,7 +26,7 @@ public class AutoSelector {
 
 	private static final AutoRoutine idleRoutine = new AutoRoutine("Do Nothing", List.of()) {
 		@Override
-		public Command generateCommand(DoubleSupplier autoTimer) {
+		public Command generateCommand() {
 			return Command.noRequirements((co) -> {}).named("Do Nothing");
 		}
 	};
@@ -71,7 +70,7 @@ public class AutoSelector {
 	}
 
 	public void periodic() {
-		var selectedRoutine = this.routineChooser.get();
+		final var selectedRoutine = this.routineChooser.get();
 		if (selectedRoutine == null) return;
 
 		this.doThingy(
@@ -82,25 +81,25 @@ public class AutoSelector {
 	}
 
 	private void doThingy(AutoRoutine routine, boolean configurationChanged) {
-		var alliance = AllianceFlipUtil.getAlliance();
-		var config = new AutoConfiguration(alliance, routine.name, this.initialDelaySubscriber.get());
+		final var alliance = AllianceFlipUtil.getAlliance();
+		final var config = new AutoConfiguration(alliance, routine.name, this.initialDelaySubscriber.get());
 
-		var questions = routine.questions;
+		final var questions = routine.questions;
 		for (int i = 0; i < this.responseChoosers.size(); i++) {
-			var questionPublisher = this.questionPublishers.get(i);
-			var responseChooser = this.responseChoosers.get(i);
+			final var questionPublisher = this.questionPublishers.get(i);
+			final var responseChooser = this.responseChoosers.get(i);
 
 			if (i < questions.size()) {
-				var question = questions.get(i);
+				final var question = questions.get(i);
 				questionPublisher.set(question.name);
 
 				if (configurationChanged) {
-					var settings = question.updateSettings();
-					var defaultOption = settings.defaultOption().getKey();
-					responseChooser.setOptions(settings.getOptionNames());
+					final var settings = question.updateSettings();
+					final var defaultOption = settings.defaultOptionKey;
+					responseChooser.setOptions(settings.optionKeys);
 					responseChooser.setDefault(defaultOption);
 					var all = true;
-					for (var option : settings.getOptionNames()) {
+					for (final var option : settings.optionKeys) {
 						if (responseChooser.getSelected() == option) {
 							all = false;
 							break;
@@ -110,12 +109,12 @@ public class AutoSelector {
 						responseChooser.setSelected(defaultOption);
 					}
 				} else {
-					var response = responseChooser.getSelected();
-					var last = lastConfiguration.questions().get(question.name);
+					final var response = responseChooser.getSelected();
+					final var last = lastConfiguration.questions().get(question.name);
 					configurationChanged = !Objects.equals(response, last);
 				}
 
-				var selectedResponse = responseChooser.getSelected();
+				final var selectedResponse = responseChooser.getSelected();
 				responseChooser.setActive(question.setResponse(selectedResponse));
 				config.addQuestion(question.name, responseChooser.getActive());
 			} else {
@@ -128,7 +127,7 @@ public class AutoSelector {
 		}
 		if (configurationChanged) {
 			System.out.println("[AutoSelector] Generating new command\n" + config);
-			this.lastCommand = AutoManager.generateAutoCommand(routine, config.initialDelaySeconds());
+			// this.lastCommand = AutoManager.generateAutoCommand(routine, config.initialDelaySeconds());
 		}
 		lastConfiguration = config;
 		this.configPublisher.set(lastConfiguration.toString());

@@ -1,7 +1,14 @@
 package first.robot.auto;
 
+import static org.wpilib.units.Units.Seconds;
+
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.system.Timer;
+
+import first.robot.dashboard.Environment;
+import first.robot.subsystems.leds.Leds;
 
 public class AutoManager {
 	private final AutoSelector selector;
@@ -39,125 +46,120 @@ public class AutoManager {
 		}
 	}
 
-	public static Command generateAutoCommand(AutoRoutine routine, double initialDelaySeconds) {
-		return Command.noRequirements((co) -> { System.out.println("RUNNING TEMP AUTO MANAGER; DEVELOP ACTUAL V3 AUTO MANAGER"); }).named("TEMP REPLACE LATER");
-	// 	return new Command() {
-	// 		private final Timer autoTimer = new Timer();
-	// 		private final Command autoCommand = routine.generateCommand(() -> this.autoTimer.get());
-	// 		private double autoFinishTime = 0.0;
-	// 		private boolean autoCommandRunning = false;
-	// 		private boolean autoCommandFinished = false;
+	public final Timer autoTimer = new Timer();
 
-	// 		{
-	// 			this.setName("AUTO " + routine.name);
-	// 			this.addRequirements(this.autoCommand.getRequirements());
-	// 			CommandScheduler.getInstance().registerComposedCommands(this.autoCommand);
-	// 		}
+	public Command generateAutoCommand(AutoRoutine routine, double initialDelaySeconds) {
+		final var autoCommand = routine.generateCommand();
 
-	// 		@Override
-	// 		public void initialize() {
-	// 			this.autoCommandRunning = false;
-	// 			this.autoCommandFinished = false;
-	// 			this.autoTimer.restart();
-	// 			this.runCommand();
-	// 			Leds.getInstance().autonomousBackgroundAnimation.setFlag(true);
-	// 		}
+		final var autoDelayCommand = Command
+			.noRequirements((co) -> {
+				Leds.getInstance().autonomousDelayingAnimation.setFlag(true);
+				while (this.autoTimer.hasElapsed(initialDelaySeconds)) {
+					Leds.getInstance().autonomousDelayingAnimation.setPos(
+						MathUtil.inverseLerp(
+							0.0,
+							initialDelaySeconds,
+							this.autoTimer.get()
+						)
+					);
+					co.yield();
+				}
+				Leds.getInstance().autonomousDelayingAnimation.setFlag(false);
+			})
+			.whenCanceled(() -> {
+				Leds.getInstance().autonomousDelayingAnimation.setFlag(false);
+			})
+			.named(String.format("Auto Delay %.2f seconds", initialDelaySeconds))
+		;
 
-	// 		@Override
-	// 		public void execute() {
-	// 			this.runCommand();
-	// 		}
+		final var autoRunningCommand = Command
+			.noRequirements((co) -> {
+				Leds.getInstance().autonomousRunningAnimation.setFlag(true);
+				co.await(autoCommand);
+				System.out.println(String.format("[AutoManager] Autonomous finished in %.2f seconds", this.autoTimer.get()));
+				Leds.getInstance().autonomousRunningAnimation.setFlag(false);
+			})
+			.whenCanceled(() -> {
+				Leds.getInstance().autonomousRunningAnimation.setFlag(false);
+				System.out.println(String.format("[AutoManager] Autonomous interrupted after %.2f seconds", this.autoTimer.get()));
+			})
+			.named("Auto Running")
+		;
 
-	// 		private void runCommand() {
-	// 			if (!this.autoCommandRunning && !this.autoCommandFinished && this.autoTimer.hasElapsed(initialDelaySeconds)) {
-	// 				this.autoCommand.initialize();
-	// 				this.autoCommandRunning = true;
-	// 			} else if (this.autoCommandRunning) {
-	// 				this.autoCommand.execute();
-	// 				if (this.autoCommand.isFinished()) {
-	// 					this.endCommand(false);
-	// 				} else if (DriverStation.isDisabled() && !this.autoCommand.runsWhenDisabled()) {
-	// 					this.endCommand(true);
-	// 				}
-	// 			}
+		final var autoFinishedCommand = Command
+			.noRequirements((co) -> {
+				final var autoFinishTime = this.autoTimer.get();
 
-	// 			Leds.getInstance().autonomousDelayingAnimation.setFlag(!this.autoCommandRunning && !this.autoCommandFinished);
-	// 			Leds.getInstance().autonomousDelayingAnimation.setPos(
-	// 				MathUtil.inverseInterpolate(
-	// 					0.0,
-	// 					initialDelaySeconds,
-	// 					this.autoTimer.get()
-	// 				)
-	// 			);
-	// 			Leds.getInstance().autonomousRunningAnimation.setFlag(this.autoCommandRunning);
-	// 			if (this.autoCommandFinished) {
-	// 				if (this.autoTimer.get() <= AutoConstants.allottedAutoTime.in(Seconds)) {
-	// 					Leds.getInstance().autonomousFinishedAnimation.setPos(
-	// 						1.0 - MathUtil.inverseInterpolate(
-	// 							this.autoFinishTime,
-	// 							AutoConstants.allottedAutoTime.in(Seconds),
-	// 							this.autoTimer.get()
-	// 						)
-	// 					);
-	// 				} else {
-	// 					Leds.getInstance().autonomousFinishedAnimation.setPos(
-	// 						MathUtil.inverseInterpolate(
-	// 							AutoConstants.allottedAutoTime.in(Seconds),
-	// 							AutoConstants.allottedAutoTime.in(Seconds) + AutoConstants.disabledTime.in(Seconds),
-	// 							this.autoTimer.get()
-	// 						)
-	// 					);
-	// 				}
-	// 			}
-	// 		}
+				final var overrun = autoFinishTime > AutoConstants.allottedAutoTime.in(Seconds);
 
-	// 		private void endCommand(boolean interrupted) {
-	// 			this.autoCommand.end(interrupted);
-	// 			this.autoCommandRunning = false;
-	// 			this.autoCommandFinished = true;
-	// 			this.autoFinishTime = this.autoTimer.get();
+				if (!overrun) {
+					Leds.getInstance().autonomousFinishedAnimation.setFlag(true);
+					while (this.autoTimer.hasElapsed(AutoConstants.allottedAutoTime.in(Seconds))) {
+						Leds.getInstance().autonomousFinishedAnimation.setPos(
+							MathUtil.inverseLerp(
+								AutoConstants.allottedAutoTime.in(Seconds),
+								autoFinishTime,
+								this.autoTimer.get()
+							)
+						);
+						co.yield();
+					}
+					Leds.getInstance().autonomousFinishedAnimation.setFlag(false);
+				} else {
+					System.out.println(String.format("[AutoManager] Autonomous overran the allotted %.1f seconds!", AutoConstants.allottedAutoTime.in(Seconds)));
+					if (!Environment.isCompetition()) {
+						Leds.getInstance().autonomousOverrunAnimation.setFlag(true);
+						co.wait(AutoConstants.overrunAnimationTime);
+						Leds.getInstance().autonomousOverrunAnimation.setFlag(false);
+					}
+				}
+			})
+			.whenCanceled(() -> {
+				Leds.getInstance().autonomousFinishedAnimation.setFlag(false);
+				Leds.getInstance().autonomousOverrunAnimation.setFlag(false);
+			})
+			.named("Auto Finished")
+		;
 
-	// 			var overrun = this.autoTimer.get() > AutoConstants.allottedAutoTime.in(Seconds);
+		final var autoDisabledCommand = Command
+			.noRequirements((co) -> {
+				Leds.getInstance().autonomousFinishedAnimation.setFlag(true);
+				while (this.autoTimer.hasElapsed(AutoConstants.allottedAutoTime.in(Seconds) + AutoConstants.disabledTime.in(Seconds))) {
+					Leds.getInstance().autonomousFinishedAnimation.setPos(
+						MathUtil.inverseLerp(
+							AutoConstants.allottedAutoTime.in(Seconds),
+							AutoConstants.allottedAutoTime.in(Seconds) + AutoConstants.disabledTime.in(Seconds),
+							this.autoTimer.get()
+						)
+					);
+					co.yield();
+				}
+				Leds.getInstance().autonomousFinishedAnimation.setFlag(false);
+			})
+			.whenCanceled(() -> {
+				Leds.getInstance().autonomousFinishedAnimation.setFlag(false);
+			})
+			.named("Auto Disabled")
+		;
 
-	// 			if (overrun) {
-	// 				System.out.println(String.format("[AutoManager] Autonomous overran the allotted %.1f seconds!", AutoConstants.allottedAutoTime.in(Seconds)));
-	// 			}
-	// 			if (overrun && !Environment.isCompetition()) {
-	// 				Leds.getInstance().autonomousOverrunAnimation.setFlag(true);
-	// 			} else {
-	// 				Leds.getInstance().autonomousFinishedAnimation.setFlag(true);
-	// 			}
+		return Command
+			.noRequirements((co) -> {
+				this.autoTimer.restart();
 
-	// 			if (interrupted) {
-	// 				System.out.println(String.format("[AutoManager] Autonomous interrupted after %.2f seconds", this.autoFinishTime));
-	// 			} else {
-	// 				System.out.println(String.format("[AutoManager] Autonomous finished in %.2f seconds", this.autoFinishTime));
-	// 			}
-	// 		}
+				co.await(autoDelayCommand);
 
-	// 		@Override
-	// 		public void end(boolean interrupted) {
-	// 			if (this.autoCommandRunning) {
-	// 				this.endCommand(interrupted);
-	// 			}
-	// 			this.autoTimer.stop();
+				co.await(autoRunningCommand);
 
-	// 			Leds.getInstance().autonomousBackgroundAnimation.setFlag(false);
-	// 			Leds.getInstance().autonomousDelayingAnimation.setFlag(false);
-	// 			Leds.getInstance().autonomousRunningAnimation.setFlag(false);
-	// 			Leds.getInstance().autonomousFinishedAnimation.setFlag(false);
-	// 			Leds.getInstance().autonomousOverrunAnimation.setFlag(false);
-	// 		}
+				co.await(autoFinishedCommand);
 
-	// 		@Override
-	// 		public boolean isFinished() {
-	// 			return this.autoCommandFinished && this.autoTimer.get() - Math.max(this.autoFinishTime, AutoConstants.allottedAutoTime.in(Seconds)) > AutoConstants.disabledTime.in(Seconds);
-	// 		}
+				co.await(autoDisabledCommand);
 
-	// 		@Override
-	// 		public boolean runsWhenDisabled() {
-	// 			return true;
-	// 		}
-	// 	};
+				this.autoTimer.stop();
+			})
+			.whenCanceled(() -> {
+				this.autoTimer.stop();
+			})
+			.named("AUTO Wrapper" + routine.name)
+		;
 	}
 }

@@ -1,10 +1,8 @@
 package first.robot.auto;
 
-import java.util.Arrays;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.DoubleSupplier;
 
 import org.wpilib.command3.Command;
 
@@ -17,12 +15,12 @@ public abstract class AutoRoutine {
 		this.questions = questions;
 	}
 
-	public abstract Command generateCommand(DoubleSupplier autoTimer);
+	public abstract Command generateCommand();
 
 	public static abstract class AutoQuestion<T> {
 		public final String name;
-		private Settings<T> settings;
-		private String response;
+		private Settings<T> settings = null;
+		private String response = null;
 
 		public AutoQuestion(String name) {
 			this.name = name;
@@ -39,54 +37,89 @@ public abstract class AutoRoutine {
 		}
 
 		public T getResponse() {
-			return this.getSettings().options.get(this.response);
+			return this.getSettings().map.get(this.response);
 		}
 
 		public String setResponse(String newResponse) {
-			if (!this.settings.options().containsKey(newResponse)) {
-				newResponse = this.settings.defaultOption().getKey();
+			if (!this.settings.map.containsKey(newResponse)) {
+				newResponse = this.settings.defaultOptionKey;
 			}
 			this.response = newResponse;
 			return newResponse;
 		}
 
-		public String[] getOptionNames() {
-			return settings.options().keySet().stream().toArray(String[]::new);
-		}
+		public static class Settings<T> {
+			public final HashMap<String, ? extends T> map;
+			public final String[] optionKeys;
+			public final String defaultOptionKey;
 
-		public boolean equals(Object obj) {
-			if (obj == null || !(obj instanceof AutoQuestion)) {
-				return false;
+			public static <T> Builder<T> builder() {
+				return new Builder<>();
 			}
 
-			AutoQuestion<?> other = (AutoQuestion<?>) obj;
-			return this.name.equals(other.name) && Arrays.equals(this.getOptionNames(), other.getOptionNames());
-		}
-
-		public static record Settings<T>(Map<String, T> options, Map.Entry<String, T> defaultOption) {
-			public static <T> Map.Entry<String, T> option(String name, T value) {
-				return Map.entry(new String(name), value);
+			public static <T> Option<T> option(String key, int position, T value) {
+				return new Option<>(key, position, value);
 			}
 
-			@SafeVarargs
-			public static <T> Settings<T> from(Map.Entry<String, T> defaultOption, Map.Entry<String, T>... options) {
-				var map = new LinkedHashMap<String, T>();
-				for (var option : options) {
-					map.put(option.getKey(), option.getValue());
+			private Settings(HashMap<String, ? extends T> map, String[] optionKeys, String defaultOptionKey) {
+				this.map = map;
+				this.optionKeys = optionKeys;
+				this.defaultOptionKey = defaultOptionKey;
+			}
+
+			public static class Option<T> {
+				private final String key;
+				private final T value;
+				private final int position;
+
+				private Option(String key, int position, T value) {
+					this.key = key;
+					this.position = position;
+					this.value = value;
 				}
-				return new Settings<T>(map, defaultOption);
 			}
 
-			public static <T> Settings<T> from(Map.Entry<String, T> defaultOption, Map<String, T> options) {
-				return new Settings<T>(options, defaultOption);
-			}
+			public static class Builder<T> {
+				private final HashMap<String, Option<T>> options = new HashMap<>(8);
+				private Option<T> defaultOption = null;
 
-			public static <T> Settings<T> empty() {
-				return new Settings<T>(Map.of(), null);
-			}
+				private Builder() {}
 
-			public String[] getOptionNames() {
-				return options.keySet().stream().toArray(String[]::new);
+				@SafeVarargs
+				public final void addOptions(Option<T>... newOptions) {
+					for (final var newOption : newOptions) {
+						this.options.put(newOption.key, newOption);
+					}
+				}
+				@SafeVarargs
+				public final void removeOptions(Option<? extends T>... removeOptions) {
+					for (final var removeOption : removeOptions) {
+						this.options.remove(removeOption.key, removeOption);
+					}
+				}
+				public void setDefaultOption(Option<T> option) {
+					this.defaultOption = option;
+				}
+
+				public Settings<T> build() {
+					if (this.options.get(this.defaultOption.key) != this.defaultOption) {
+						throw new IllegalArgumentException("Default option is not in options");
+					}
+
+					final var optionCount = this.options.size();
+					final HashMap<String, T> map = new HashMap<>(optionCount);
+					final var optionKeys = new String[optionCount];
+
+					final var iter = this.options.values().stream().sorted(Comparator.comparingInt((option) -> option.position)).iterator();
+
+					for (int i = 0; iter.hasNext(); i++) {
+						final var option = iter.next();
+						map.put(option.key, option.value);
+						optionKeys[i] = option.key;
+					}
+
+					return new Settings<>(map, optionKeys, this.defaultOption.key);
+				}
 			}
 		}
 
@@ -96,18 +129,20 @@ public abstract class AutoRoutine {
 		@Deprecated(forRemoval = false)
 		public static AutoQuestion<Boolean> testBoolean(String name, boolean defaultOption) {
 			return new AutoQuestion<Boolean>(name) {
-				private final Map.Entry<String, Boolean> falseOption = Settings.option("False", false);
-				private final Map.Entry<String, Boolean> trueOption = Settings.option("True", true);
+				private final Settings.Option<Boolean> falseOption = Settings.option("False", 0, false);
+				private final Settings.Option<Boolean> trueOption = Settings.option("True", 1, true);
 				@Override
 				protected Settings<Boolean> generateSettings() {
-					return Settings.from(
-						(defaultOption) ? (
-							trueOption
-						) : (
-							falseOption
-						),
-						falseOption, trueOption
-					);
+					final Settings.Builder<Boolean> builder = Settings.builder();
+
+					builder.addOptions(this.falseOption, this.trueOption);
+					if (defaultOption == false) {
+						builder.setDefaultOption(this.falseOption);
+					} else {
+						builder.setDefaultOption(this.trueOption);
+					}
+
+					return builder.build();
 				}
 			};
 		}
