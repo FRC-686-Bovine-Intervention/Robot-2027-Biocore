@@ -36,8 +36,8 @@ import org.wpilib.units.measure.LinearAcceleration;
 import org.wpilib.units.measure.Time;
 
 import first.robot.BatteryLogger;
-import first.robot.RobotState;
-import first.robot.RobotState.OdometryObservation;
+import first.robot.PoseEstimation;
+import first.robot.PoseEstimation.OdometryObservation;
 import first.robot.RobotType;
 import first.robot.RobotType.Mode;
 import first.robot.constants.RobotConstants;
@@ -281,7 +281,7 @@ public class Drive {
 			}
 
 			if (this.lastMeasuredPositions != null) {
-				RobotState.getInstance().addOdometryObservation(new OdometryObservation(
+				PoseEstimation.getInstance().addOdometryObservation(new OdometryObservation(
 					this.odometryTimestamps.timestamps[sampleI],
 					(this.gyroInputs.connected) ? (
 						Optional.of(this.gyroInputs.odometryGyroRotation[sampleI])
@@ -371,7 +371,7 @@ public class Drive {
 	}
 
 	public void calculateFieldVelocity() {
-		this.fieldMeasuredSpeeds = this.robotMeasuredSpeeds.toFieldRelative(RobotState.getInstance().getEstimatedGlobalPose().getRotation());
+		this.fieldMeasuredSpeeds = this.robotMeasuredSpeeds.toFieldRelative(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation());
 	}
 
 	public void runSetpoints(SwerveModuleVelocity... states) {
@@ -516,7 +516,7 @@ public class Drive {
 	// }
 
 	public void runFieldSpeeds(ChassisVelocities fieldSpeeds) {
-		this.runRobotSpeeds(fieldSpeeds.toRobotRelative(RobotState.getInstance().getEstimatedGlobalPose().getRotation()));
+		this.runRobotSpeeds(fieldSpeeds.toRobotRelative(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation()));
 	}
 
 	public Command coast() {
@@ -559,7 +559,7 @@ public class Drive {
 
 	public void setCenterOfRotation(Translation2d cor) {
 		this.centerOfRotation = cor;
-		Logger.recordOutput("Subsystems/Drive/Center of Rotation", RobotState.getInstance().getEstimatedGlobalPose().transformBy(new Transform2d(this.centerOfRotation, Rotation2d.ZERO)));
+		Logger.recordOutput("Subsystems/Drive/Center of Rotation", PoseEstimation.getInstance().getEstimatedGlobalPose().transformBy(new Transform2d(this.centerOfRotation, Rotation2d.ZERO)));
 	}
 
 	/** Stops the drive. */
@@ -655,7 +655,7 @@ public class Drive {
 				.requiring(this)
 				.executing((co) -> {
 					while (true) {
-						this.driveVelocity(speeds.get().toRobotRelative(RobotState.getInstance().getEstimatedGlobalPose().getRotation()));
+						this.driveVelocity(speeds.get().toRobotRelative(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation()));
 						co.yield();
 					}
 				})
@@ -692,8 +692,8 @@ public class Drive {
 				public void run(Coroutine coroutine) {
 					while (true) {
 						final var targetPose = target.get();
-						final var errX = targetPose.getX() - RobotState.getInstance().getEstimatedGlobalPose().getTranslation().getX();
-						final var errY = targetPose.getY() - RobotState.getInstance().getEstimatedGlobalPose().getTranslation().getY();
+						final var errX = targetPose.getX() - PoseEstimation.getInstance().getEstimatedGlobalPose().getTranslation().getX();
+						final var errY = targetPose.getY() - PoseEstimation.getInstance().getEstimatedGlobalPose().getTranslation().getY();
 
 						final var errDist = Math.hypot(errX, errY);
 
@@ -702,7 +702,7 @@ public class Drive {
 						final var pidX = errX / errDist * pidOut;
 						final var pidY = errY / errDist * pidOut;
 
-						final var fieldRotation = RobotState.getInstance().getEstimatedGlobalPose().getRotation();
+						final var fieldRotation = PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation();
 
 						final var pidRobotX = pidX * +fieldRotation.getCos() + pidY * +fieldRotation.getSin();
 						final var pidRobotY = pidX * -fieldRotation.getSin() + pidY * +fieldRotation.getCos();
@@ -829,7 +829,7 @@ public class Drive {
 		//             // Leds.getInstance().defenseSpin.setFlag(true);
 		//             var joyVec = Perspective.getCurrent().toField(joystick.toVector());
 		//             var desiredLinear = VecBuilder.fill(drive.desiredRobotSpeeds.vxMetersPerSecond, drive.desiredRobotSpeeds.vyMetersPerSecond);
-		//             var fieldRelativeSpeeds = ChassisSpeeds.fromRobotRelativeSpeeds(drive.desiredRobotSpeeds, RobotState.getInstance().getEstimatedGlobalPose().getRotation());
+		//             var fieldRelativeSpeeds = ChassisSpeeds.fromRobotRelativeSpeeds(drive.desiredRobotSpeeds, PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation());
 		//             var perpendicularLinear = new Vector<N2>(perpendicularMatrix.times(
 		//                 VecBuilder.fill(fieldRelativeSpeeds.vxMetersPerSecond, fieldRelativeSpeeds.vyMetersPerSecond)
 		//             ));
@@ -912,7 +912,7 @@ public class Drive {
 
 				@Override
 				public void run(Coroutine coroutine) {
-					var desiredHeading = RobotState.getInstance().getEstimatedGlobalPose().getRotation();
+					var desiredHeading = PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation();
 					this.headingPID.reset(desiredHeading.getRadians());
 					this.headingPID.setTolerance(headingTolerance.get().in(Radians), omegaTolerance.get().in(RadiansPerSecond));
 					if (pidGains.hasChanged(this.hashCode())) {
@@ -927,7 +927,7 @@ public class Drive {
 						if (heading.isPresent()) {
 							desiredHeading = heading.get();
 						}
-						var turnInput = this.headingPID.calculate(RobotState.getInstance().getEstimatedGlobalPose().getRotation().getRadians(), desiredHeading.getRadians());
+						var turnInput = this.headingPID.calculate(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians(), desiredHeading.getRadians());
 						turnInput = this.headingPID.atSetpoint() ? 0 : turnInput + this.headingPID.getSetpoint().velocity;
 						turnInput = Math.clamp(
 							turnInput,
@@ -973,7 +973,7 @@ public class Drive {
 
 				@Override
 				public void run(Coroutine coroutine) {
-					this.headingPID.reset(RobotState.getInstance().getEstimatedGlobalPose().getRotation().getRadians());
+					this.headingPID.reset(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians());
 					this.headingPID.setTolerance(headingTolerance.get().in(Radians), omegaTolerance.get().in(RadiansPerSecond));
 					if (pidGains.hasChanged(this.hashCode())) {
 						pidGains.get().update(this.headingPID);
@@ -984,7 +984,7 @@ public class Drive {
 
 					while (true) {
 						final var desiredHeading = headingSupplier.get();
-						double turnInput = this.headingPID.calculate(RobotState.getInstance().getEstimatedGlobalPose().getRotation().getRadians(), desiredHeading.getRadians());
+						double turnInput = this.headingPID.calculate(PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians(), desiredHeading.getRadians());
 						turnInput = this.headingPID.atSetpoint() ? 0 : turnInput + this.headingPID.getSetpoint().velocity;
 						turnInput = Math.clamp(
 							turnInput,
@@ -1040,7 +1040,7 @@ public class Drive {
 		public Command pointTo(Supplier<Optional<Translation2d>> posToPointTo, Supplier<Rotation2d> forward) {
 			return this.pidControlledOptionalHeading(
 				() -> posToPointTo.get().map((pointTo) -> {
-					final var FORR = pointTo.minus(RobotState.getInstance().getEstimatedGlobalPose().getTranslation());
+					final var FORR = pointTo.minus(PoseEstimation.getInstance().getEstimatedGlobalPose().getTranslation());
 					return new Rotation2d(FORR.getX(), FORR.getY()).minus(forward.get());
 				})
 			);

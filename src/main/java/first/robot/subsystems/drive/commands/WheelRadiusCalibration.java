@@ -18,7 +18,7 @@ import org.wpilib.units.VoltageUnit;
 import org.wpilib.units.measure.Velocity;
 import org.wpilib.units.measure.Voltage;
 
-import first.robot.RobotState;
+import first.robot.PoseEstimation;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.DriveConstants;
 import first.util.loggerUtil.tunables.LoggedTunable;
@@ -56,14 +56,14 @@ public class WheelRadiusCalibration implements Command {
 	@Override
 	public void run(Coroutine coroutine) {
 		this.totalTimer.restart();
-		var prevYawRads = RobotState.getInstance().getEstimatedGlobalPose().getRotation().getRadians();
+		var prevYawRads = PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians();
 		var totalYawRads = 0.0;
 		for (int i = 0; i < DriveConstants.moduleConstants.length; i++) {
 			this.initialPositionRads[i] = this.drive.modules[i].getWheelAngularPositionRads();
 		}
 
 		while (true) {
-			final var yawRads = RobotState.getInstance().getEstimatedGlobalPose().getRotation().getRadians();
+			final var yawRads = PoseEstimation.getInstance().getEstimatedGlobalPose().getRotation().getRadians();
 			final var yawDiff = yawRads - prevYawRads;
 			final var wrappedDiff = MathUtil.angleModulus(yawDiff);
 			totalYawRads += wrappedDiff;

@@ -16,7 +16,7 @@ import org.wpilib.units.measure.Distance;
 
 import choreo.trajectory.SwerveSample;
 import choreo.trajectory.Trajectory;
-import first.robot.RobotState;
+import first.robot.PoseEstimation;
 import first.robot.subsystems.drive.Drive;
 import first.util.loggerUtil.tunables.LoggedTunable;
 import first.util.mechanismUtil.PIDGains;
@@ -91,7 +91,7 @@ public class FollowTrajectoryCommand implements Command {
 		this.trajectoryTimer.reset();
 
 		while (true) {
-			final var robotPose = RobotState.getInstance().getEstimatedGlobalPose();
+			final var robotPose = PoseEstimation.getInstance().getEstimatedGlobalPose();
 			final var sample = this.trajectory.sampleAt(this.trajectoryTimer.get(), false).get();
 			final var errX = sample.x - robotPose.getX();
 			final var errY = sample.y - robotPose.getY();
