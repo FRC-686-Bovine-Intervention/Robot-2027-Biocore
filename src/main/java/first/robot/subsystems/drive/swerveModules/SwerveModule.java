@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.modules;
+package first.robot.subsystems.drive.swerveModules;
 
 import static org.wpilib.units.Units.InchesPerSecond;
 import static org.wpilib.units.Units.MetersPerSecond;
@@ -14,17 +14,17 @@ import org.wpilib.util.Alert;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.ModuleConstants;
+import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.util.LoggedTracer;
 import first.util.loggerUtil.tunables.LoggedTunable;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public class Module {
-	private final ModuleIO io;
-	private final ModuleIOInputsAutoLogged inputs = new ModuleIOInputsAutoLogged();
-	public final ModuleConstants config;
+public class SwerveModule {
+	private final SwerveModuleIO io;
+	private final SwerveModuleIOInputsAutoLogged inputs = new SwerveModuleIOInputsAutoLogged();
+	public final SwerveModuleConstants config;
 
 	private double wheelAngularPositionRads = 0.0;
 	private double wheelAngularVelocityRadsPerSec = 0.0;
@@ -67,7 +67,7 @@ public class Module {
 	private final Alert azimuthMotorDisconnectedGlobalAlert;
 	private final Alert azimuthEncoderDisconnectedGlobalAlert;
 
-	public Module(ModuleIO io, ModuleConstants config) {
+	public SwerveModule(SwerveModuleIO io, SwerveModuleConstants config) {
 		this.io = io;
 		this.config = config;
 
@@ -115,7 +115,7 @@ public class Module {
 		for (int i = 0; i < this.modulePositionSamples.length; i++) {
 			final var angle = this.config.moduleTransform.getRotation().plus(
 				Rotation2d.fromRadians(
-					DriveConstants.azimuthEncoderToCarriageRatio.applyUnsigned(this.inputs.odometryAzimuthRads[i])
+					DriveConstants.azimuthEncoderToTurretRatio.applyUnsigned(this.inputs.odometryAzimuthRads[i])
 				)
 			);
 			final var distanceMeters = DriveConstants.wheel.radiansToMeters(DriveConstants.driveMotorToWheelRatio.applyUnsigned(this.inputs.odometryDriveRads[i]));
@@ -126,7 +126,7 @@ public class Module {
 
 		final var angle = this.config.moduleTransform.getRotation().plus(
 			Rotation2d.fromRadians(
-				DriveConstants.azimuthEncoderToCarriageRatio.applyUnsigned(this.inputs.azimuthEncoder.getPositionRads())
+				DriveConstants.azimuthEncoderToTurretRatio.applyUnsigned(this.inputs.azimuthEncoder.getPositionRads())
 			)
 		);
 		this.modulePosition.angle = angle;
@@ -335,6 +335,6 @@ public class Module {
 	public double getAzimuthTorqueCurrentAmps() {return this.inputs.azimuthMotor.motor.getTorqueCurrentAmps();}
 	public double getAzimuthTempCelsius()       {return this.inputs.azimuthMotor.motor.getDeviceTempCel();}
 
-	public double getAzimuthMotorCarriagePositionRads()       {return DriveConstants.azimuthMotorToCarriageRatio.applyUnsigned(this.inputs.azimuthMotor.encoder.getPositionRads());}
-	public double getAzimuthMotorCarriageVelocityRadsPerSec() {return DriveConstants.azimuthMotorToCarriageRatio.applyUnsigned(this.inputs.azimuthMotor.encoder.getVelocityRadsPerSec());}
+	public double getAzimuthMotorTurretPositionRads()       {return DriveConstants.azimuthMotorToTurretRatio.applyUnsigned(this.inputs.azimuthMotor.encoder.getPositionRads());}
+	public double getAzimuthMotorTurretVelocityRadsPerSec() {return DriveConstants.azimuthMotorToTurretRatio.applyUnsigned(this.inputs.azimuthMotor.encoder.getVelocityRadsPerSec());}
 }

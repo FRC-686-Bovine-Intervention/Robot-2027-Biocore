@@ -44,10 +44,11 @@ import first.robot.constants.RobotConstants;
 import first.robot.dashboard.Environment;
 import first.robot.subsystems.drive.gyro.GyroIO;
 import first.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
-import first.robot.subsystems.drive.modules.ModuleIO;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.robot.subsystems.drive.odometry.OdometryTimestampIO;
 import first.robot.subsystems.drive.odometry.OdometryTimestampIOInputsAutoLogged;
+import first.robot.subsystems.drive.swerveModules.SwerveModule;
+import first.robot.subsystems.drive.swerveModules.SwerveModuleIO;
 import first.util.LoggedTracer;
 import first.util.loggerUtil.tunables.LoggedTunable;
 import first.util.mechanismUtil.FFGains;
@@ -84,7 +85,7 @@ public class Drive {
 	private final SimpleMotorFeedforward translationalFF = translationalFFGains.get().update(new SimpleMotorFeedforward(0.0, 0.0, 0.0));
 	private final SimpleMotorFeedforward rotationalFF = rotationalFFGains.get().update(new SimpleMotorFeedforward(0.0, 0.0, 0.0));
 
-	public final first.robot.subsystems.drive.modules.Module[] modules = new first.robot.subsystems.drive.modules.Module[DriveConstants.moduleConstants.length];
+	public final SwerveModule[] modules = new SwerveModule[DriveConstants.moduleConstants.length];
 
 	private final GyroIO gyroIO;
 	private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
@@ -111,7 +112,7 @@ public class Drive {
 		new SwerveModuleVelocity()
 	};
 
-	public Drive(OdometryTimestampIO odometryTimestampIO, GyroIO gyroIO, ModuleIO... moduleIOs) {
+	public Drive(OdometryTimestampIO odometryTimestampIO, GyroIO gyroIO, SwerveModuleIO... moduleIOs) {
 		System.out.println("[Init Drive] Instantiating Drive");
 		this.odometryTimestampIO = odometryTimestampIO;
 		this.gyroIO = gyroIO;
@@ -119,7 +120,7 @@ public class Drive {
 		for(int i = 0; i < DriveConstants.moduleConstants.length; i++) {
 			final var config = DriveConstants.moduleConstants[i];
 			System.out.println("[Init Drive] Instantiating Module " + config.name + " with Module IO: " + moduleIOs[i].getClass().getSimpleName());
-			final var module = new first.robot.subsystems.drive.modules.Module(moduleIOs[i], config);
+			final var module = new SwerveModule(moduleIOs[i], config);
 			module.periodic();
 			this.modules[i] = module;
 		}
@@ -346,7 +347,7 @@ public class Drive {
 		// LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive/Clear Log Fields");
 
 		if (RobotType.getMode() == Mode.REPLAY) {
-			BatteryLogger.getInstance().logMechanism("Drive", Arrays.stream(this.modules).mapToDouble(first.robot.subsystems.drive.modules.Module::getDriveSupplyCurrentAmps).sum());
+			BatteryLogger.getInstance().logMechanism("Drive", Arrays.stream(this.modules).mapToDouble(SwerveModule::getDriveSupplyCurrentAmps).sum());
 		}
 
 		LoggedTracer.logEpoch("CommandScheduler Periodic/VirtualSubsystem Periodic/Drive");

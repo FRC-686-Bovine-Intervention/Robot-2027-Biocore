@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.modules;
+package first.robot.subsystems.drive.swerveModules;
 
 import static org.wpilib.units.Units.Milliseconds;
 import static org.wpilib.units.Units.Rotations;
@@ -32,7 +32,7 @@ import com.revrobotics.spark.config.SparkMaxConfig;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.ModuleConstants;
+import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.robot.subsystems.drive.odometry.OdometryThread.DoubleBuffer;
 import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorRevSignalCache;
@@ -41,7 +41,7 @@ import first.util.loggerUtil.inputs.LoggedEncoder.EncoderRevSignalCache;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public class ModuleIOFalcon550 implements ModuleIO {
+public class SwerveModuleIOFalcon550 implements SwerveModuleIO {
 	protected final TalonFX driveMotor;
 	protected final SparkMax azimuthMotor;
 	protected final AbsoluteEncoder azimuthAbsoluteEncoder;
@@ -65,7 +65,7 @@ public class ModuleIOFalcon550 implements ModuleIO {
 	private final CoastOut coastOutRequest = new CoastOut();
 	private final StaticBrake staticBrakeRequest = new StaticBrake();
 
-	public ModuleIOFalcon550(ModuleConstants config) {
+	public SwerveModuleIOFalcon550(SwerveModuleConstants config) {
 		this.driveMotor = config.driveMotorID.talonFX();
 		this.azimuthMotor = config.azimuthMotorID.sparkMax(MotorType.kBrushless);
 		this.azimuthAbsoluteEncoder = this.azimuthMotor.getAbsoluteEncoder();
@@ -143,7 +143,7 @@ public class ModuleIOFalcon550 implements ModuleIO {
 	}
 
 	@Override
-	public void updateInputs(ModuleIOInputs inputs) {
+	public void updateInputs(SwerveModuleIOInputs inputs) {
 		BaseStatusSignal.refreshAll(this.refreshSignals);
 		inputs.driveMotorConnected = BaseStatusSignal.isAllGood(this.driveMotorConnectedSignals);
 		inputs.azimuthMotorConnected = true;

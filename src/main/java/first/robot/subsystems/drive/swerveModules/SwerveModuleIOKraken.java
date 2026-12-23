@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.modules;
+package first.robot.subsystems.drive.swerveModules;
 
 import static org.wpilib.units.Units.Seconds;
 
@@ -23,7 +23,7 @@ import com.ctre.phoenix6.signals.SensorDirectionValue;
 
 import first.robot.constants.RobotConstants;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.subsystems.drive.DriveConstants.ModuleConstants;
+import first.robot.subsystems.drive.DriveConstants.SwerveModuleConstants;
 import first.robot.subsystems.drive.odometry.OdometryThread;
 import first.robot.subsystems.drive.odometry.OdometryThread.DoubleBuffer;
 import first.util.loggerUtil.inputs.LoggedEncodedMotor.EncodedMotorStatusSignalCache;
@@ -31,7 +31,7 @@ import first.util.loggerUtil.inputs.LoggedEncoder.EncoderStatusSignalCache;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public class ModuleIOKraken implements ModuleIO {
+public class SwerveModuleIOKraken implements SwerveModuleIO {
 	// Hardware devices
 	protected final TalonFX driveMotor;
 	protected final TalonFX azimuthMotor;
@@ -71,7 +71,7 @@ public class ModuleIOKraken implements ModuleIO {
 	private final CoastOut azimuthCoastOutRequest = new CoastOut();
 	private final StaticBrake azimuthStaticBrakeRequest = new StaticBrake();
 
-	public ModuleIOKraken(ModuleConstants config) {
+	public SwerveModuleIOKraken(SwerveModuleConstants config) {
 		// Construct hardware devices
 		this.driveMotor = config.driveMotorID.talonFX();
 		this.azimuthMotor = config.azimuthMotorID.talonFX();
@@ -100,8 +100,8 @@ public class ModuleIOKraken implements ModuleIO {
 		;
 		this.azimuthMotorConfig.Feedback
 			.withRemoteCANcoder(this.azimuthEncoder)
-			.withRotorToSensorRatio(DriveConstants.azimuthMotorToCarriageRatio.then(DriveConstants.azimuthEncoderToCarriageRatio.inverse()).reductionUnsigned())
-			.withSensorToMechanismRatio(DriveConstants.azimuthEncoderToCarriageRatio.reductionUnsigned())
+			.withRotorToSensorRatio(DriveConstants.azimuthMotorToTurretRatio.then(DriveConstants.azimuthEncoderToTurretRatio.inverse()).reductionUnsigned())
+			.withSensorToMechanismRatio(DriveConstants.azimuthEncoderToTurretRatio.reductionUnsigned())
 		;
 		this.azimuthMotorConfig.ClosedLoopGeneral
 			.withContinuousWrap(true)
@@ -181,7 +181,7 @@ public class ModuleIOKraken implements ModuleIO {
 	}
 
 	@Override
-	public void updateInputs(ModuleIOInputs inputs) {
+	public void updateInputs(SwerveModuleIOInputs inputs) {
 		BaseStatusSignal.refreshAll(this.refreshSignals);
 
 		inputs.driveMotorConnected = BaseStatusSignal.isAllGood(this.driveMotorConnectedSignals);

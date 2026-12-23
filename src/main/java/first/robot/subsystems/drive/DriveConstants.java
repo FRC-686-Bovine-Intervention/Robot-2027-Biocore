@@ -37,7 +37,7 @@ public final class DriveConstants {
 	/**Distance between the left and right wheels*/
 	public static final Distance trackWidthY = Inches.of(25.0);
 
-	public static class ModuleConstants {
+	public static class SwerveModuleConstants {
 		public final String name;
 		public final CANDeviceSystemCore driveMotorID;
 		public final CANDeviceSystemCore azimuthMotorID;
@@ -46,7 +46,7 @@ public final class DriveConstants {
 		public final Angle encoderZeroOffset;
 		public final Transform2d moduleTransform;
 		public final Rotation2d positiveRotVec;
-		ModuleConstants(String name, CANDeviceSystemCore driveMotorID, CANDeviceSystemCore turnMotorID, Optional<CANDeviceSystemCore> azimuthEncoderID, InvertedValue driveInverted, Angle encoderZeroOffset, Transform2d moduleTransform) {
+		SwerveModuleConstants(String name, CANDeviceSystemCore driveMotorID, CANDeviceSystemCore turnMotorID, Optional<CANDeviceSystemCore> azimuthEncoderID, InvertedValue driveInverted, Angle encoderZeroOffset, Transform2d moduleTransform) {
 			this.name = name;
 			this.driveMotorID = driveMotorID;
 			this.azimuthMotorID = turnMotorID;
@@ -58,55 +58,55 @@ public final class DriveConstants {
 		}
 	}
 
-	public static final ModuleConstants[] moduleConstants = {
-		new ModuleConstants(
+	public static final SwerveModuleConstants[] moduleConstants = {
+		new SwerveModuleConstants(
 			"Front Left",
 			HardwareDevices.frontLeftDriveMotorID, HardwareDevices.frontLeftAzimuthMotorID, Optional.of(HardwareDevices.frontLeftAzimuthEncoderID),
 			InvertedValue.CounterClockwise_Positive,
 			Rotations.of(-0.355712890625),
 			new Transform2d(
 				new Translation2d(
-					trackWidthX.div(+2),
-					trackWidthY.div(+2)
+					trackWidthX.div(+2.0),
+					trackWidthY.div(+2.0)
 				),
 				Rotation2d.k180deg
 			)
 		),
-		new ModuleConstants(
+		new SwerveModuleConstants(
 			"Front Right",
 			HardwareDevices.frontRightDriveMotorID, HardwareDevices.frontRightAzimuthMotorID, Optional.of(HardwareDevices.frontRightAzimuthEncoderID),
 			InvertedValue.CounterClockwise_Positive,
 			Rotations.of(-0.19921875),
 			new Transform2d(
 				new Translation2d(
-					trackWidthX.div(+2),
-					trackWidthY.div(-2)
+					trackWidthX.div(+2.0),
+					trackWidthY.div(-2.0)
 				),
 				Rotation2d.k180deg
 			)
 		),
-		new ModuleConstants(
+		new SwerveModuleConstants(
 			"Back Left",
 			HardwareDevices.backLeftDriveMotorID, HardwareDevices.backLeftAzimuthMotorID, Optional.of(HardwareDevices.backLeftAzimuthEncoderID),
 			InvertedValue.CounterClockwise_Positive,
 			Rotations.of(+0.4990234375),
 			new Transform2d(
 				new Translation2d(
-					trackWidthX.div(-2),
-					trackWidthY.div(+2)
+					trackWidthX.div(-2.0),
+					trackWidthY.div(+2.0)
 				),
 				Rotation2d.ZERO
 			)
 		),
-		new ModuleConstants(
+		new SwerveModuleConstants(
 			"Back Right",
 			HardwareDevices.backRightDriveMotorID, HardwareDevices.backRightAzimuthMotorID, Optional.of(HardwareDevices.backRightAzimuthEncoderID),
 			InvertedValue.CounterClockwise_Positive,
 			Rotations.of(-0.186767578125),
 			new Transform2d(
 				new Translation2d(
-					trackWidthX.div(-2),
-					trackWidthY.div(-2)
+					trackWidthX.div(-2.0),
+					trackWidthY.div(-2.0)
 				),
 				Rotation2d.k180deg
 			)
@@ -128,10 +128,10 @@ public final class DriveConstants {
 		.gear(11).gear(41).axle()
 		.gear(7).gear(49).axle()
 	;
-	public static final GearRatio azimuthEncoderToCarriageRatio = new GearRatio()
+	public static final GearRatio azimuthEncoderToTurretRatio = new GearRatio()
 
 	;
-	public static final GearRatio azimuthMotorToCarriageRatio = azimuthMotorToEncoderRatio.then(azimuthEncoderToCarriageRatio);
+	public static final GearRatio azimuthMotorToTurretRatio = azimuthMotorToEncoderRatio.then(azimuthEncoderToTurretRatio);
 
 	public static final LinearVelocity maxModuleSpeed = wheel.angularVelocityToLinearVelocity(driveMotorToWheelRatio.applyUnsigned(RadiansPerSecond.of(DCMotor.getKrakenX60(1).freeSpeed)));
 

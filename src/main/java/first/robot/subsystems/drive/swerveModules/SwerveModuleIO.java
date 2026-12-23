@@ -1,4 +1,4 @@
-package first.robot.subsystems.drive.modules;
+package first.robot.subsystems.drive.swerveModules;
 
 import java.util.Optional;
 
@@ -10,9 +10,9 @@ import first.util.loggerUtil.inputs.LoggedEncoder;
 import first.util.mechanismUtil.NeutralMode;
 import first.util.mechanismUtil.PIDGains;
 
-public interface ModuleIO {
+public interface SwerveModuleIO {
 	@AutoLog
-	public static class ModuleIOInputs {
+	public static class SwerveModuleIOInputs {
 		boolean driveMotorConnected = false;
 		boolean azimuthMotorConnected = false;
 		boolean azimuthEncoderConnected = false;
@@ -26,7 +26,7 @@ public interface ModuleIO {
 	}
 
 	/** Updates the set of loggable inputs. */
-	public default void updateInputs(ModuleIOInputs inputs) {}
+	public default void updateInputs(SwerveModuleIOInputs inputs) {}
 
 	/** Run the drive motor at the specified voltage. */
 	public default void setDriveVolts(double volts) {}
